@@ -11,6 +11,15 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  // Automatic document reading is OFF (owner, 08.12.2026): every call bills the Anthropic
+  // API. The app no longer calls this; refusing here also covers an old installed PWA that
+  // still would. Set the AI_EXTRACTION_ENABLED secret to 'true' to bring it back.
+  if (Deno.env.get('AI_EXTRACTION_ENABLED') !== 'true') {
+    return new Response(JSON.stringify({ error: 'אין קריאה אוטומטית של מסמכים — מלאו את הפרטים ידנית.' }), {
+      status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+
   try {
     // Cap/validate the input before touching the paid Anthropic API. Multiple files
     // (e.g. several screenshots of one loan) arrive as { files: [...] }; a single

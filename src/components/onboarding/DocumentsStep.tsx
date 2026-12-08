@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { checklistSlots } from '../../lib/documentChecklist'
 import type { DocumentType } from '../../types'
 import { DocFileList } from './DocFileList'
+import { AI_EXTRACTION_ENABLED } from '../../lib/aiExtraction'
 
 // One upload topic. Empty → tapping picks file(s) and kicks off extraction in the
 // background. Once files exist, tapping expands a manage panel: see each file,
@@ -144,7 +145,9 @@ export function DocumentsStep() {
       <div className="onboarding-icon"><House size={40} color="var(--accent)" /></div>
       <h1 className="onboarding-title">המסמכים שלך</h1>
       <p className="onboarding-subtitle">
-        יש לכם מסמך? העלו אותו ונמלא את הפרטים אוטומטית — הקריאה רצה ברקע בזמן שתמשיכו.
+        {AI_EXTRACTION_ENABLED
+          ? 'יש לכם מסמך? העלו אותו ונמלא את הפרטים אוטומטית — הקריאה רצה ברקע בזמן שתמשיכו.'
+          : 'יש לכם מסמך? העלו אותו לתיק. אין קריאה אוטומטית של המסמכים — את הפרטים ממלאים ידנית בשלבים הבאים.'}
       </p>
 
       <div className="onboarding-doc-hint">

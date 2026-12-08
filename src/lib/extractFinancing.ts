@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { AI_EXTRACTION_ENABLED } from './aiExtraction'
 
 // Shared AI extraction for financing documents (mortgage statements, loan docs),
 // reused by the liabilities editor. Content-addressed localStorage cache keyed by the
@@ -26,6 +27,8 @@ function hashString(s: string): string {
 }
 
 async function extractCached<T>(fnName: string, cachePrefix: string, files: File[]): Promise<T> {
+  // Belt and braces: no screen calls this while reading is off (lib/aiExtraction).
+  if (!AI_EXTRACTION_ENABLED) throw new Error('אין קריאה אוטומטית של מסמכים')
   const payload = await Promise.all(
     files.map(async (f) => ({ fileBase64: await fileToBase64(f), mediaType: f.type })),
   )

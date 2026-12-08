@@ -25,6 +25,7 @@ import { ScanReview, type ScanDraft } from './ScanReview'
 import type { MortgageTrack, Loan, TrackType, LoanRepaymentType } from '../../types'
 import './liabilities-v2.css'
 import { DateField } from '../../components/ui/DateField'
+import { AI_EXTRACTION_ENABLED, NO_AUTO_READ_NOTE } from '../../lib/aiExtraction'
 
 const fmt = (v: number) => formatCurrency(v)
 const yearOf = (d: string | null) => d ? new Date(d).getFullYear() : null
@@ -274,7 +275,9 @@ export default function LiabilitiesV2({ embedded = false }: { embedded?: boolean
     if (files.length === 0) return
     setAiBusy('mortgage'); setAiErr(null)
     try {
-      persistScanFiles(files, 'mortgage_statement')
+      const filed = persistScanFiles(files, 'mortgage_statement')
+      // Reading is off (lib/aiExtraction): file the document, send nothing to the model.
+      if (!AI_EXTRACTION_ENABLED) { await filed; return }
       // Manager/dev: skip the billed extraction entirely and use demo data.
       let raw: Record<string, unknown>[]
       if (useMock) { await new Promise(r => setTimeout(r, MOCK_SCAN_DELAY_MS)); raw = MOCK_MORTGAGE_TRACKS }
@@ -290,7 +293,8 @@ export default function LiabilitiesV2({ embedded = false }: { embedded?: boolean
     if (files.length === 0) return
     setAiBusy('loan'); setAiErr(null)
     try {
-      persistScanFiles(files, 'loan_statement')
+      const filed = persistScanFiles(files, 'loan_statement')
+      if (!AI_EXTRACTION_ENABLED) { await filed; return }
       // Manager/dev: skip the billed extraction entirely and use demo data.
       let raw: Record<string, unknown>[]
       if (useMock) { await new Promise(r => setTimeout(r, MOCK_SCAN_DELAY_MS)); raw = MOCK_LOANS }
@@ -461,10 +465,11 @@ export default function LiabilitiesV2({ embedded = false }: { embedded?: boolean
               <div className="liav-add-row">
                 <button className="liav-add-track" onClick={openAddMortgage}><Plus size={15} weight="bold" /> הוסף מסלול משכנתא</button>
                 <button className="liav-scan-btn" onClick={() => mortgageDocRef.current?.click()} disabled={aiBusy !== null}>
-                  {aiBusy === 'mortgage' ? <CircleNotch className="spin" size={15} weight="bold" /> : <Sparkle size={15} weight="fill" />}
-                  {aiBusy === 'mortgage' ? 'קורא את המסמך…' : 'סריקת מסמך משכנתא (AI)'}
+                  {aiBusy === 'mortgage' ? <CircleNotch className="spin" size={15} weight="bold" /> : AI_EXTRACTION_ENABLED && <Sparkle size={15} weight="fill" />}
+                  {!AI_EXTRACTION_ENABLED ? '📄 העלאת מסמך משכנתא' : aiBusy === 'mortgage' ? 'קורא את המסמך…' : 'סריקת מסמך משכנתא (AI)'}
                 </button>
               </div>
+              {!AI_EXTRACTION_ENABLED && <p className="form-hint">{NO_AUTO_READ_NOTE}</p>}
               <input ref={mortgageDocRef} type="file" accept="image/*,.pdf" multiple style={{ display: 'none' }}
                 onChange={e => { const fs = Array.from(e.target.files ?? []); if (fs.length) scanMortgageDoc(fs); e.target.value = '' }} />
               {aiErr?.kind === 'mortgage' && <div className="liav-form-err" role="alert">{aiErr.msg}</div>}
@@ -539,10 +544,11 @@ export default function LiabilitiesV2({ embedded = false }: { embedded?: boolean
               <div className="liav-add-row">
                 <button className="liav-add-track" onClick={openAddLoan}><Plus size={15} weight="bold" /> הוסף הלוואה</button>
                 <button className="liav-scan-btn" onClick={() => loanDocRef.current?.click()} disabled={aiBusy !== null}>
-                  {aiBusy === 'loan' ? <CircleNotch className="spin" size={15} weight="bold" /> : <Sparkle size={15} weight="fill" />}
-                  {aiBusy === 'loan' ? 'קורא את המסמך…' : 'סריקת מסמך הלוואה (AI)'}
+                  {aiBusy === 'loan' ? <CircleNotch className="spin" size={15} weight="bold" /> : AI_EXTRACTION_ENABLED && <Sparkle size={15} weight="fill" />}
+                  {!AI_EXTRACTION_ENABLED ? '📄 העלאת מסמך הלוואה' : aiBusy === 'loan' ? 'קורא את המסמך…' : 'סריקת מסמך הלוואה (AI)'}
                 </button>
               </div>
+              {!AI_EXTRACTION_ENABLED && <p className="form-hint">{NO_AUTO_READ_NOTE}</p>}
               <input ref={loanDocRef} type="file" accept="image/*,.pdf" multiple style={{ display: 'none' }}
                 onChange={e => { const fs = Array.from(e.target.files ?? []); if (fs.length) scanLoanDoc(fs); e.target.value = '' }} />
               {aiErr?.kind === 'loan' && <div className="liav-form-err" role="alert">{aiErr.msg}</div>}

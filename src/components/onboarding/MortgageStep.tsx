@@ -10,6 +10,7 @@ import { emptyTrack, emptyLoan, formatCurrency } from './types'
 import { issueText } from './validation'
 import { formatDate } from '../../lib/format'
 import { useOnboarding } from './context'
+import { AI_EXTRACTION_ENABLED, NO_AUTO_READ_NOTE } from '../../lib/aiExtraction'
 
 export function MortgageStep() {
   const {
@@ -112,13 +113,13 @@ export function MortgageStep() {
             ? 'קורא את המסמך…'
             : docs.length
               ? <>📎 {docs.length} {docs.length === 1 ? 'קובץ הועלה' : 'קבצים הועלו'} — הקישו לצפייה <CaretDown size={15} weight="bold" className={`onboarding-ai-caret${showDocs ? ' is-open' : ''}`} /></>
-              : '📄 העלו אישור מהבנק או צילומי מסך — מילוי אוטומטי'}
+              : (AI_EXTRACTION_ENABLED ? '📄 העלו אישור מהבנק או צילומי מסך — מילוי אוטומטי' : '📄 העלו אישור מהבנק או צילומי מסך')}
         </button>
         <input ref={mortgageDocRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple style={{ display: 'none' }}
           onChange={e => { const fs = Array.from(e.target.files ?? []); if (fs.length) aiFillMortgage(fs); e.target.value = '' }} />
         {showDocs && <DocFileList files={docs} onFiles={aiFillMortgage} onRemove={name => removeDocFile('mortgage', name)} onRename={(oldName, name) => renameDocFile('mortgage', oldName, name)} />}
         {mortgageAiErr && <p className="onboarding-error" role="alert">{mortgageAiErr}</p>}
-        <p className="onboarding-subtitle onboarding-optional" style={{ marginTop: 6 }}>אפשר לבחור כמה צילומי מסך יחד · או הזינו ידנית למטה</p>
+        <p className="onboarding-subtitle onboarding-optional" style={{ marginTop: 6 }}>{AI_EXTRACTION_ENABLED ? 'אפשר לבחור כמה צילומי מסך יחד · או הזינו ידנית למטה' : NO_AUTO_READ_NOTE}</p>
       </div>
 
       {/* Grace bar — one shared period; toggle on applies to all tracks, then mark per track */}

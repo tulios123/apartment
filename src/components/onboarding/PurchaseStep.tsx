@@ -11,6 +11,7 @@ import { emptyTrack, formatPrice } from './types'
 import { purchaseWarnings, purchaseRequiredMissing } from './validation'
 import { useOnboarding } from './context'
 import { DateField } from '../ui/DateField'
+import { AI_EXTRACTION_ENABLED, NO_AUTO_READ_NOTE } from '../../lib/aiExtraction'
 
 export function PurchaseStep() {
   // Real labels: a <label> that neither carries htmlFor nor wraps its control is
@@ -96,7 +97,7 @@ export function PurchaseStep() {
             ? 'קורא את החוזה…'
             : docs.length
               ? <>📎 {docs.length} {docs.length === 1 ? 'קובץ הועלה' : 'קבצים הועלו'} — הקישו לצפייה <CaretDown size={15} weight="bold" className={`onboarding-ai-caret${showDocs ? ' is-open' : ''}`} /></>
-              : '📄 העלו חוזה רכישה — מילוי אוטומטי'}
+              : (AI_EXTRACTION_ENABLED ? '📄 העלו חוזה רכישה — מילוי אוטומטי' : '📄 העלו חוזה רכישה')}
         </button>
         <input ref={purchaseDocRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple style={{ display: 'none' }}
           onChange={e => { const fs = Array.from(e.target.files ?? []); if (fs.length) aiFillPurchase(fs); e.target.value = '' }} />
@@ -110,7 +111,7 @@ export function PurchaseStep() {
             שמרנו את מה שמילאת: {purchaseAiKept.join(', ')} — במסמך רשום אחרת. בדקו מה נכון.
           </p>
         )}
-        <p className="onboarding-subtitle onboarding-optional" style={{ marginTop: 6 }}>אפשר כמה צילומי מסך יחד · או מלאו ידנית למטה</p>
+        <p className="onboarding-subtitle onboarding-optional" style={{ marginTop: 6 }}>{AI_EXTRACTION_ENABLED ? 'אפשר כמה צילומי מסך יחד · או מלאו ידנית למטה' : NO_AUTO_READ_NOTE}</p>
       </div>
 
       <div className="onboarding-form">

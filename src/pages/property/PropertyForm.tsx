@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { uploadDocument } from '../../lib/storage'
 import { isManager } from '../../lib/admin'
+import { AI_EXTRACTION_ENABLED, NO_AUTO_READ_NOTE } from '../../lib/aiExtraction'
 
 type PropertyFields = Partial<Omit<Property, 'id' | 'owner_id' | 'created_at'>>
 
@@ -132,6 +133,8 @@ export function PropertyForm({
     // Auto-save the file(s) in parallel with the scan — independent, so a save failure
     // doesn't block the auto-fill and vice-versa.
     const saved = saveDocs(fileList).catch(() => setAiErr(prev => prev ?? 'הקובץ לא נשמר כמסמך — אפשר לצרף אותו שוב ממסך המסמכים.'))
+    // Reading is off (lib/aiExtraction): file the contract, send nothing to the model.
+    if (!AI_EXTRACTION_ENABLED) { await saved; setAiBusy(false); return }
     try {
       const files = await Promise.all(fileList.map(async f => ({ fileBase64: await fileToBase64(f), mediaType: f.type })))
       let data: Record<string, unknown> | null = null
@@ -211,15 +214,18 @@ export function PropertyForm({
 
   return (
     <form onSubmit={submit} className="form" noValidate>
-      {/* AI scan: upload the purchase contract to auto-fill the fields below. */}
-      <div className="prop-ai-scan">
+      {/* AI scan: upload the purchase contract to auto-fill the fields below. With reading
+          off, a new property has nothing to attach the file to yet, so the block is hidden. */}
+      {(AI_EXTRACTION_ENABLED || propertyId) && <div className="prop-ai-scan">
         <button
           type="button"
           className={`prop-ai-scan-btn${aiDone && !aiBusy ? ' is-done' : ''}`}
           disabled={aiBusy}
           onClick={() => fileRef.current?.click()}
         >
-          {aiBusy
+          {!AI_EXTRACTION_ENABLED
+            ? (aiBusy ? 'שומר…' : docSaved ? '✓ החוזה נשמר בתיק' : '📄 העלו חוזה רכישה לתיק')
+            : aiBusy
             ? (propertyId ? 'שומר וקורא…' : 'קורא את החוזה…')
             : aiDone
               ? (docSaved ? '✓ נשמר ומולא — בדקו ותקנו' : '✓ מולא — בדקו ותקנו')
@@ -235,11 +241,13 @@ export function PropertyForm({
         />
         {aiErr && <div className="form-error" role="alert">{aiErr}</div>}
         <p className="form-hint" style={{ marginTop: 6 }}>
-          {propertyId
+          {!AI_EXTRACTION_ENABLED
+            ? NO_AUTO_READ_NOTE
+            : propertyId
             ? 'הקובץ יישמר אוטומטית כמסמך של הנכס, ויזהה כתובת, מחיר, תאריכים, גוש/חלקה, קומה ומ״ר. אפשר לתקן לפני השמירה.'
             : 'יזהה כתובת, מחיר, תאריכים, גוש/חלקה, קומה ומ״ר. אפשר לתקן לפני השמירה.'}
         </p>
-      </div>
+      </div>}
 
       <div className="form-section-label">פרטי הנכס</div>
       <p className="form-req-note">שדות עם <span className="req-star">*</span> הם חובה — כל השאר אפשר להשלים אחר כך.</p>

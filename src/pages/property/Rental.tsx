@@ -26,6 +26,7 @@ import { extractRental } from '../../lib/extractFinancing'
 import { ScanDocList } from '../liabilities/ScanDocList'
 import { DateField } from '../../components/ui/DateField'
 import { rentPaymentDay } from '../../lib/rent'
+import { AI_EXTRACTION_ENABLED, NO_AUTO_READ_NOTE } from '../../lib/aiExtraction'
 
 const emptyContract = {
   company_name: '',
@@ -169,7 +170,9 @@ function ContractForm({
     if (files.length === 0) return
     setAiBusy(true); setAiErr(null)
     try {
-      persistScanFiles(files)
+      const filed = persistScanFiles(files)
+      // Reading is off (lib/aiExtraction): file the lease, send nothing to the model.
+      if (!AI_EXTRACTION_ENABLED) { await filed; return }
       // Manager/dev: skip the billed extraction entirely and use demo data.
       let d: Record<string, unknown> | null
       if (useMock) { await new Promise(r => setTimeout(r, MOCK_SCAN_DELAY_MS)); d = mockRental() }
@@ -230,9 +233,10 @@ function ContractForm({
 
       <div className="form-row">
         <button type="button" className="ai-scan-btn" onClick={() => docRef.current?.click()} disabled={aiBusy}>
-          {aiBusy ? <CircleNotch className="spin" size={15} weight="bold" /> : <Sparkle size={15} weight="fill" />}
-          {aiBusy ? 'קורא את המסמך…' : 'סריקת חוזה שכירות (AI)'}
+          {aiBusy ? <CircleNotch className="spin" size={15} weight="bold" /> : AI_EXTRACTION_ENABLED && <Sparkle size={15} weight="fill" />}
+          {!AI_EXTRACTION_ENABLED ? '📄 העלאת חוזה שכירות לתיק' : aiBusy ? 'קורא את המסמך…' : 'סריקת חוזה שכירות (AI)'}
         </button>
+        {!AI_EXTRACTION_ENABLED && <p className="form-hint" style={{ marginTop: 6 }}>{NO_AUTO_READ_NOTE}</p>}
         <input ref={docRef} type="file" accept="image/*,.pdf" multiple style={{ display: 'none' }}
           onChange={e => { const fs = Array.from(e.target.files ?? []); if (fs.length) scanRental(fs); e.target.value = '' }} />
         {aiErr && <div className="form-error" role="alert">{aiErr}</div>}
@@ -249,7 +253,7 @@ function ContractForm({
           </div>
         )}
         {sessionDocs.length > 0 && (
-          <ScanDocList docs={sessionDocs} busy={aiBusy} addLabel="הוספת חוזה לסריקה" onOpen={openScanDoc} onRename={renameScanDoc} onRemove={removeScanDoc} onAdd={() => docRef.current?.click()} />
+          <ScanDocList docs={sessionDocs} busy={aiBusy} addLabel={AI_EXTRACTION_ENABLED ? 'הוספת חוזה לסריקה' : 'הוספת חוזה'} onOpen={openScanDoc} onRename={renameScanDoc} onRemove={removeScanDoc} onAdd={() => docRef.current?.click()} />
         )}
       </div>
 

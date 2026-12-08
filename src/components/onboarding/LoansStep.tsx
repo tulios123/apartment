@@ -9,6 +9,7 @@ import { DocFileList } from './DocFileList'
 import { emptyLoan, formatCurrency } from './types'
 import { issueText } from './validation'
 import { useOnboarding } from './context'
+import { AI_EXTRACTION_ENABLED, NO_AUTO_READ_NOTE } from '../../lib/aiExtraction'
 
 export function LoansStep() {
   const {
@@ -114,13 +115,13 @@ export function LoansStep() {
             ? 'קורא את המסמך…'
             : docs.length
               ? <>📎 {docs.length} {docs.length === 1 ? 'קובץ הועלה' : 'קבצים הועלו'} — הקישו לצפייה <CaretDown size={15} weight="bold" className={`onboarding-ai-caret${showDocs ? ' is-open' : ''}`} /></>
-              : '📄 העלו מסמך הלוואה או צילום מסך — מילוי אוטומטי'}
+              : (AI_EXTRACTION_ENABLED ? '📄 העלו מסמך הלוואה או צילום מסך — מילוי אוטומטי' : '📄 העלו מסמך הלוואה או צילום מסך')}
         </button>
         <input ref={loanDocRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple style={{ display: 'none' }}
           onChange={e => { const fs = Array.from(e.target.files ?? []); if (fs.length) aiFillLoans(fs); e.target.value = '' }} />
         {showDocs && <DocFileList files={docs} onFiles={aiFillLoans} onRemove={name => removeDocFile('loan', name)} onRename={(oldName, name) => renameDocFile('loan', oldName, name)} />}
         {loanAiErr && <p className="onboarding-error" role="alert">{loanAiErr}</p>}
-        <p className="onboarding-subtitle onboarding-optional" style={{ marginTop: 6 }}>אפשר כמה צילומי מסך יחד · או הזינו ידנית למטה</p>
+        <p className="onboarding-subtitle onboarding-optional" style={{ marginTop: 6 }}>{AI_EXTRACTION_ENABLED ? 'אפשר כמה צילומי מסך יחד · או הזינו ידנית למטה' : NO_AUTO_READ_NOTE}</p>
       </div>
 
       {/* Saved loans list — tap the header to open; tap again to save + collapse */}

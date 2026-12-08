@@ -10,6 +10,7 @@ import { monthDayISO, parseLocalISO, sanitizeAmountInt } from '../../lib/format'
 import { rentPaymentDay as effectiveRentDay } from '../../lib/rent'
 import { useOnboarding } from './context'
 import { DateField } from '../ui/DateField'
+import { AI_EXTRACTION_ENABLED, NO_AUTO_READ_NOTE } from '../../lib/aiExtraction'
 
 export function RentalStep() {
   // Decorative labels only — each box was announced unnamed (docs/audit/a11y-forms.md).
@@ -55,13 +56,13 @@ export function RentalStep() {
             ? 'קורא את החוזה…'
             : docs.length
               ? <>📎 {docs.length} {docs.length === 1 ? 'קובץ הועלה' : 'קבצים הועלו'} — הקישו לצפייה <CaretDown size={15} weight="bold" className={`onboarding-ai-caret${showDocs ? ' is-open' : ''}`} /></>
-              : '📄 העלו חוזה שכירות — מילוי אוטומטי'}
+              : (AI_EXTRACTION_ENABLED ? '📄 העלו חוזה שכירות — מילוי אוטומטי' : '📄 העלו חוזה שכירות')}
         </button>
         <input ref={rentalDocRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple style={{ display: 'none' }}
           onChange={e => { const fs = Array.from(e.target.files ?? []); if (fs.length) aiFillRental(fs); e.target.value = '' }} />
         {showDocs && <DocFileList files={docs} onFiles={aiFillRental} onRemove={name => removeDocFile('rental', name)} onRename={(oldName, name) => renameDocFile('rental', oldName, name)} />}
         {rentalAiErr && <p className="onboarding-error" role="alert">{rentalAiErr}</p>}
-        <p className="onboarding-subtitle onboarding-optional" style={{ marginTop: 6 }}>אפשר כמה צילומי מסך יחד · או מלאו ידנית למטה</p>
+        <p className="onboarding-subtitle onboarding-optional" style={{ marginTop: 6 }}>{AI_EXTRACTION_ENABLED ? 'אפשר כמה צילומי מסך יחד · או מלאו ידנית למטה' : NO_AUTO_READ_NOTE}</p>
       </div>
 
       <div className="onboarding-form">

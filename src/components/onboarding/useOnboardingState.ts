@@ -28,6 +28,7 @@ import {
 } from './types'
 import type { Step, TrackDraft, PolicyDraft, LoanDraft, ExtraCost, BalloonRow } from './types'
 import { finishOutcome, emptySavedSections, type SavedSections } from './finish'
+import { AI_EXTRACTION_ENABLED } from '../../lib/aiExtraction'
 import {
   trackEffectiveRate, loanDraftRate, trackIssues, loanIssues,
   trackDraftHasData, loanDraftHasData, policyHasData, clampGraceMonths, type DraftIssue,
@@ -458,6 +459,8 @@ export function useOnboardingState(onComplete: () => void) {
     // they're saved as documents on finish. A fresh extraction still replaces the tracks.
     setMortgageDocFiles(prev => [...prev, ...fileList])
     void stashDocs('mortgage', fileList)
+    // Reading is off (lib/aiExtraction): the file is filed, nothing is sent to the model.
+    if (!AI_EXTRACTION_ENABLED) { setMortgageAiBusy(false); return }
     try {
       const files = await Promise.all(fileList.map(async f => ({ fileBase64: await fileToBase64(f), mediaType: f.type })))
       // Version the key so improving the extraction (model/prompt) invalidates stale cached
@@ -527,6 +530,8 @@ export function useOnboardingState(onComplete: () => void) {
     // so the doc files append too).
     setLoanDocFiles(prev => [...prev, ...fileList])
     void stashDocs('loan', fileList)
+    // Reading is off (lib/aiExtraction): the file is filed, nothing is sent to the model.
+    if (!AI_EXTRACTION_ENABLED) { setLoanAiBusy(false); return }
     try {
       const files = await Promise.all(fileList.map(async f => ({ fileBase64: await fileToBase64(f), mediaType: f.type })))
       const cacheKey = `apt_extract_loan_v2_${hashString(files.map(f => f.fileBase64).join(''))}`
@@ -603,6 +608,8 @@ export function useOnboardingState(onComplete: () => void) {
   async function aiFillPurchase(fileList: File[]) {
     setPurchaseDocFiles(prev => [...prev, ...fileList])
     void stashDocs('purchase', fileList)
+    // Reading is off (lib/aiExtraction): the file is filed, nothing is sent to the model.
+    if (!AI_EXTRACTION_ENABLED) return
     setPurchaseAiBusy(true)
     setPurchaseAiErr(null)
     setPurchaseAiDone(false)
@@ -665,6 +672,8 @@ export function useOnboardingState(onComplete: () => void) {
   async function aiFillRental(fileList: File[]) {
     setRentalDocFiles(prev => [...prev, ...fileList])
     void stashDocs('rental', fileList)
+    // Reading is off (lib/aiExtraction): the file is filed, nothing is sent to the model.
+    if (!AI_EXTRACTION_ENABLED) return
     setRentalAiBusy(true)
     setRentalAiErr(null)
     setRentalAiDone(false)

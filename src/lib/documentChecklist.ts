@@ -1,4 +1,5 @@
 import type { DocumentType } from '../types'
+import { AI_EXTRACTION_ENABLED } from './aiExtraction'
 
 /**
  * The one list of documents the app expects an owner to have.
@@ -101,7 +102,7 @@ const ALL: (ChecklistSlot & { applies: (c: ChecklistContext) => boolean })[] = [
  */
 export function checklistSlots(ctx: ChecklistContext | 'wizard'): ChecklistSlot[] {
   const pick = (s: (typeof ALL)[number]): ChecklistSlot =>
-    ({ type: s.type, label: s.label, hint: s.hint, universal: s.universal, example: s.example, extracts: s.extracts })
+    ({ type: s.type, label: s.label, hint: s.hint, universal: s.universal, example: s.example, extracts: s.extracts && AI_EXTRACTION_ENABLED })
   if (ctx === 'wizard') return ALL.map(pick)
   return ALL.filter(s => s.applies(ctx)).map(pick)
 }
